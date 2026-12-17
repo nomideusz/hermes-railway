@@ -6,7 +6,7 @@
 
 ## About Hosting Hermes Agent
 
-One service, one volume at `/opt/data`. The official `nousresearch/hermes-agent` image runs under s6 with two supervised processes. The **gateway** handles messaging platforms and the cron scheduler. It starts on its own, within 30 seconds, once a messaging channel or a scheduled job exists (from a variable or from the dashboard), so a fresh deploy only runs the dashboard. The **web dashboard** gives you chat, sessions, models, API keys, skills, cron, logs and config from a browser. The dashboard is bound publicly and sits behind a username/password login. The password is generated for you on deploy. Memory, skills, sessions, config and API keys all live on the volume, so they survive redeploys and image upgrades.
+One service, one volume at `/opt/data`. The official `nousresearch/hermes-agent` image runs under s6 with two supervised processes. The **web dashboard** gives you chat, sessions, models, API keys, skills, cron, logs and config from a browser. The **gateway** runs the chats you start on the dashboard, the messaging platforms and the cron scheduler. Since Hermes 1.0 the dashboard starts it at boot. The dashboard is bound publicly and sits behind a username/password login. The password is generated for you on deploy. Memory, skills, sessions, config and API keys all live on the volume, so they survive redeploys and image upgrades.
 
 ## Common Use Cases
 
@@ -40,13 +40,27 @@ Then open **Models** and pick a model. The default is Claude Opus 4.6, which is 
 
 **Telegram:** set `TELEGRAM_BOT_TOKEN`. Put your numeric Telegram user ID in `TELEGRAM_ALLOWED_USERS` (comma-separated for several). Anyone not on the list gets a pairing code instead of access, which you can approve on the **Pairing** page. Discord, Slack and other channels are configured on the **Channels** and **Keys** pages.
 
-**Upgrading:** change the image tag in the service's Settings → Source (e.g. `nousresearch/hermes-agent:v0.22.2` → a newer tag) and redeploy. The volume keeps your data.
+**Upgrading:** change the image tag in the service's Settings → Source (e.g. `nousresearch/hermes-agent:v0.23.5` → `nousresearch/hermes-agent:v1.0.5`) and redeploy. The volume keeps your data. Coming from 0.23, read **Upgrading from 0.23** below first.
 
 Notes and limits:
 
-- A fresh deploy runs only the dashboard, about 280 MB idle. With the gateway running too it idles around 450 MB and reaches about 650 MB while chatting, so give it 1 GB once you connect a channel. Give it 2 GB or more if the agent uses the headless browser tool a lot. `MALLOC_ARENA_MAX=2` is preset to keep Python's memory in check on small plans.
+- The dashboard and the gateway together idle at about 750 MB, so give the service at least 1 GB. Give it 2 GB or more if you chat a lot or the agent uses the headless browser tool. At 0.5 GB the gateway is killed for lack of memory and restarted every half minute: the dashboard still loads, but chat and scheduled jobs stop working. `MALLOC_ARENA_MAX=2` is preset to keep Python's memory in check.
 - The agent's terminal tool runs commands inside the container. The Docker terminal backend is not available on Railway.
 - The dashboard password protects an agent that can run shell commands. Keep it strong and rotate it by changing the variable and redeploying.
+
+### Upgrading from 0.23
+
+Hermes 0.23.x has a high-severity hole that is fixed only in 1.0.1 and later ([CVE-2026-153026](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-jhq9-2fj9-wjvq)). A crafted link opened in a browser that is signed in to your dashboard can overwrite or empty any file Hermes can write, such as `.env`, `config.yaml` or `auth.json`. Move to `nousresearch/hermes-agent:v1.0.5` as described under **Upgrading** above. Your variables and start command stay as they are, and the config is migrated on the first boot, with a backup in `/opt/data/backups/config/`.
+
+What changes:
+
+- **Memory:** the gateway runs from boot, because dashboard chats now run inside it. Plan for about 750 MB idle and give the service at least 1 GB.
+- **Slash commands:** `/reload-mcp` and `/reload-skills` are now `/reload mcp` and `/reload skills`, and `/heartbeat` is part of `/loop`. `/resume` is the one way back to an old chat and `/verbose` the one detail command. The old names reply with the new spelling, so update scheduled prompts or scripts that type them.
+- **Webhooks:** generic senders must sign with `X-Webhook-Signature-V2` and `X-Webhook-Timestamp` (HMAC-SHA256 of `<timestamp>.<body>`). The old body-only `X-Webhook-Signature` gets a 401. GitHub and Linear signatures keep working.
+- **Subagents** no longer stop at 250 steps. Set `delegation.max_iterations` in the config to bring a cap back.
+- **Feishu/Lark, Weixin, QQ Bot, DingTalk, WeCom and Yuanbao** are plugins now, and so are ByteRover and RetainDB memory. A home that used them gets the plugin installed with the same settings.
+- **Scheduled jobs created from a dashboard chat** deliver to the new Inbox instead of that chat.
+- **Deprecation banner:** the dashboard calls itself deprecated in favour of the gateway's Webapp and suggests `hermes gateway migrate --backends`. This template keeps serving the dashboard on its domain. That move hasn't been tested here, so dismiss the banner rather than applying it.
 
 ## Why Deploy Hermes Agent on Railway?
 
