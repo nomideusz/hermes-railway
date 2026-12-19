@@ -40,7 +40,7 @@ Then open **Models** and pick a model. The default is Claude Opus 4.6, which is 
 
 **Telegram:** set `TELEGRAM_BOT_TOKEN`. Put your numeric Telegram user ID in `TELEGRAM_ALLOWED_USERS` (comma-separated for several). Anyone not on the list gets a pairing code instead of access, which you can approve on the **Pairing** page. Discord, Slack and other channels are configured on the **Channels** and **Keys** pages.
 
-**Upgrading:** change the image tag in the service's Settings → Source (e.g. `nousresearch/hermes-agent:v0.23.5` → `nousresearch/hermes-agent:v1.0.5`) and redeploy. The volume keeps your data. Coming from 0.23, read **Upgrading from 0.23** below first.
+**Upgrading:** change the image tag in the service's Settings → Source (e.g. `nousresearch/hermes-agent:v0.23.5` → `nousresearch/hermes-agent:v1.0.7`) and redeploy. The volume keeps your data. Coming from 0.23, read **Upgrading from 0.23** below first. If you run 1.0.5, move to 1.0.7: its built-in Node.js 26.15.1 fixes a critical flaw ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)) in the program behind the **Chat** tab.
 
 Notes and limits:
 
@@ -50,7 +50,7 @@ Notes and limits:
 
 ### Upgrading from 0.23
 
-Hermes 0.23.x has a high-severity hole that is fixed only in 1.0.1 and later ([CVE-2026-153026](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-jhq9-2fj9-wjvq)). A crafted link opened in a browser that is signed in to your dashboard can overwrite or empty any file Hermes can write, such as `.env`, `config.yaml` or `auth.json`. Move to `nousresearch/hermes-agent:v1.0.5` as described under **Upgrading** above. Your variables and start command stay as they are, and the config is migrated on the first boot, with a backup in `/opt/data/backups/config/`.
+Hermes 0.23.x has a high-severity hole that is fixed only in 1.0.1 and later ([CVE-2026-153026](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-jhq9-2fj9-wjvq)). A crafted link opened in a browser that is signed in to your dashboard can overwrite or empty any file Hermes can write, such as `.env`, `config.yaml` or `auth.json`. Move to `nousresearch/hermes-agent:v1.0.7` as described under **Upgrading** above. Your variables and start command stay as they are, and the config is migrated on the first boot, with a backup in `/opt/data/backups/config/`.
 
 What changes:
 

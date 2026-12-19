@@ -2,10 +2,10 @@
   "buckets": {},
   "services": {
     "9076ce92-7316-47f6-a7e6-cf5fe1a080a3": {
-      "icon": "https://raw.githubusercontent.com/NousResearch/hermes-agent/v0.22.2/apps/desktop/assets/icon.png",
+      "icon": "https://files.zaur.app/icons/hermes-logo-dark.png",
       "name": "Hermes Agent",
       "source": {
-        "image": "nousresearch/hermes-agent:v1.0.5"
+        "image": "nousresearch/hermes-agent:v1.0.7"
       },
       "deploy": {
         "startCommand": "/opt/hermes/docker/entrypoint-dispatch.sh sh -c 'k=\"(TELEGRAM_BOT|DISCORD_BOT|SLACK_BOT|MATTERMOST|WEIXIN)_TOKEN|MATRIX_(ACCESS_TOKEN|PASSWORD)|(EMAIL|BLUEBUBBLES)_PASSWORD\"; until env | cat - /opt/data/.env /opt/data/profiles/*/.env 2>/dev/null | grep -Eq \"^($k)=.+\" || grep -qs \"\\\"id\\\"\" /opt/data/cron/jobs.json /opt/data/profiles/*/cron/jobs.json; do sleep 30; done; exec hermes gateway run'",
